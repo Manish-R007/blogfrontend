@@ -1,6 +1,8 @@
 import React from 'react'
 import {Controller} from "react-hook-form"
 import {Editor} from "@tinymce/tinymce-react"
+import conf from '../conf/conf'
+
 
 function RTE({
     name, control, label, defaultValue = ""
@@ -15,7 +17,7 @@ function RTE({
         control={control}
         render={({field: {onChange}}) => (
             <Editor
-            apiKey='t4c0uetnf757tzzd1x5sl6og5ruancgcyxyzraygaswj2ia4'
+            apiKey={conf.MCEapikey}
             initialValue={defaultValue}
             init={{
                 branding: false,
