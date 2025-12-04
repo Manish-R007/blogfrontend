@@ -19,7 +19,6 @@ export class Service {
         try {
             console.log("🔄 Getting post with slug:", slug);
             
-            // Query documents where slug equals the provided slug
             const result = await this.databases.listDocuments(
                 conf.appwriteDatabaseId, 
                 conf.appwriteCollectionId,
@@ -68,7 +67,7 @@ export class Service {
             return await this.databases.createDocument(
                 conf.appwriteDatabaseId,
                 conf.appwriteCollectionId,
-                ID.unique(), // Let Appwrite generate unique document ID
+                ID.unique(),
                 {
                     title, 
                     slug,
@@ -99,7 +98,6 @@ export class Service {
                 status
             };
 
-            // Include user fields if provided
             if (userId) updateData.userId = userId;
             if (userName) updateData.userName = userName;
             if (userEmail) updateData.userEmail = userEmail;
@@ -108,7 +106,7 @@ export class Service {
             const result = await this.databases.updateDocument(
                 conf.appwriteDatabaseId,
                 conf.appwriteCollectionId,
-                id, // Use the document ID ($id)
+                id,
                 updateData
             );
             console.log("✅ Post updated successfully:", result);
@@ -127,7 +125,7 @@ export class Service {
             await this.databases.deleteDocument(
                 conf.appwriteDatabaseId,
                 conf.appwriteCollectionId,
-                id // Use the document ID ($id)
+                id
             );
             console.log("✅ Post deleted successfully");
             return true;
@@ -155,7 +153,7 @@ export class Service {
         }
     }
 
-    // File upload methods - IMPROVED VERSION
+    // File upload methods
     async uploadFile(file) {
         try {
             console.log("🔄 Uploading file:", {
@@ -164,12 +162,10 @@ export class Service {
                 type: file.type
             });
 
-            // Validate file size (5MB limit)
             if (file.size > 5 * 1024 * 1024) {
                 throw new Error("File size exceeds 5MB limit");
             }
 
-            // Validate file type for images
             if (!file.type.startsWith('image/')) {
                 throw new Error("Only image files are allowed");
             }
@@ -199,7 +195,6 @@ export class Service {
         try {
             console.log("🔄 Deleting file:", fileId);
             
-            // First check if file exists
             const fileExists = await this.checkFileExists(fileId);
             if (!fileExists) {
                 console.log("ℹ️ File doesn't exist, nothing to delete");
@@ -236,15 +231,15 @@ export class Service {
                 fileId,
                 width,
                 height,
-                undefined, // gravity
+                undefined,
                 quality,
-                undefined, // borderWidth
-                undefined, // borderColor
-                undefined, // borderRadius
-                undefined, // opacity
-                undefined, // rotation
-                undefined, // background
-                undefined  // output
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined,
+                undefined
             );
             console.log("✅ File preview URL generated:", result);
             return result;
@@ -320,7 +315,6 @@ export class Service {
         }
     }
 
-    // Add this method to get file information
     async getFileInfo(fileId) {
         try {
             if (!fileId) return null;
@@ -333,6 +327,129 @@ export class Service {
         } catch (error) {
             console.log("❌ Appwrite service :: getFileInfo() :: ", error);
             return null;
+        }
+    }
+
+    // ============= COMMENTS METHODS =============
+    
+    async createComment({ blogId, content, userId, userName, userEmail, parentId = null }) {
+        try {
+            console.log("🔄 Creating comment for blog:", blogId);
+            
+            return await this.databases.createDocument(
+                conf.appwriteDatabaseId,
+                "comments", // Make sure to create this collection in Appwrite
+                ID.unique(),
+                {
+                    blogId,
+                    content,
+                    userId,
+                    userName,
+                    userEmail,
+                    parentId,
+                    isEdited: false
+                }
+            );
+        } catch (error) {
+            console.log("❌ Appwrite service :: createComment() :: ", error);
+            throw error;
+        }
+    }
+
+   // In your config.js, update getComments method:
+
+async getComments(blogId, limit = 100, offset = 0) {
+    try {
+        console.log("🔄 Getting ALL comments for blog:", blogId);
+        
+        return await this.databases.listDocuments(
+            conf.appwriteDatabaseId,
+            "comments",
+            [
+                Query.equal("blogId", blogId),
+                Query.orderDesc("$createdAt"),  // Changed: Remove Query.isNull("parentId")
+                Query.limit(limit),
+                Query.offset(offset)
+            ]
+        );
+    } catch (error) {
+        console.log("❌ Appwrite service :: getComments() :: ", error);
+        throw error;
+    }
+}
+
+    async getReplies(parentId) {
+        try {
+            console.log("🔄 Getting replies for comment:", parentId);
+            
+            return await this.databases.listDocuments(
+                conf.appwriteDatabaseId,
+                "comments",
+                [
+                    Query.equal("parentId", parentId),
+                    Query.orderAsc("$createdAt")
+                ]
+            );
+        } catch (error) {
+            console.log("❌ Appwrite service :: getReplies() :: ", error);
+            throw error;
+        }
+    }
+
+    async updateComment(commentId, content) {
+        try {
+            console.log("🔄 Updating comment:", commentId);
+            
+            return await this.databases.updateDocument(
+                conf.appwriteDatabaseId,
+                "comments",
+                commentId,
+                {
+                    content,
+                    isEdited: true
+                }
+            );
+        } catch (error) {
+            console.log("❌ Appwrite service :: updateComment() :: ", error);
+            throw error;
+        }
+    }
+
+    async deleteComment(commentId) {
+        try {
+            console.log("🔄 Deleting comment:", commentId);
+            
+            await this.databases.deleteDocument(
+                conf.appwriteDatabaseId,
+                "comments",
+                commentId
+            );
+            
+            console.log("✅ Comment deleted successfully");
+            return true;
+        } catch (error) {
+            console.log("❌ Appwrite service :: deleteComment() :: ", error);
+            throw error;
+        }
+    }
+
+    async getCommentCount(blogId) {
+        try {
+            console.log("🔄 Getting comment count for blog:", blogId);
+            
+            const result = await this.databases.listDocuments(
+                conf.appwriteDatabaseId,
+                "comments",
+                [
+                    Query.equal("blogId", blogId),
+                    Query.limit(1000)
+                ]
+            );
+            
+            return result.total;
+        } catch (error) {
+            console.log("❌ Appwrite service :: getCommentCount() :: ", error);
+            return 0;
         }
     }
 }

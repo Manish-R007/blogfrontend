@@ -126,20 +126,21 @@ export class AuthService {
 
     async forgotPassword({ email }) {
     try {
-        // SIMPLE: Always use the current website's URL
-        const redirectUrl = `${window.location.origin}/reset-password`;
-        
+        // Use your deployed frontend URL here
+        const redirectUrl = "https://frontendaiblog.vercel.app/reset-password";
+
         console.log("📧 Sending reset email to:", email);
         console.log("🔗 Redirect URL:", redirectUrl);
-        
-        const response = await this.account.createRecovery(email, redirectUrl);
-        
+
+        // This is the correct Appwrite call
+        await this.account.createRecovery(email, redirectUrl);
+
         return {
             success: true,
             message: "Password reset email sent. Please check your inbox."
         };
     } catch (error) {
-        console.error("❌ Error:", error);
+        console.error("❌ Error sending reset email:", error);
 
         let errorMessage = "Failed to send reset email. Try again later.";
         if (error.code === 404) {
@@ -152,6 +153,8 @@ export class AuthService {
         };
     }
 }
+
+
 async updatePassword({ userId, secret, newPassword }) {
     try {
         console.log("🔧 Updating password...");
