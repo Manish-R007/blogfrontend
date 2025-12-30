@@ -143,6 +143,7 @@ function Login() {
                         type="submit"
                         className="w-full bg-gradient-to-r from-sky-400 via-blue-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 text-gray-900 font-semibold py-3 rounded-2xl text-base sm:text-lg tracking-wide transition-all duration-300 transform hover:scale-105 shadow-[0_0_25px_rgba(147,197,253,0.5)]"
                         disabled={loading}
+                        text = "manishlogin"
                     >
                         {loading ? (
                             <div className="flex items-center justify-center gap-2">
